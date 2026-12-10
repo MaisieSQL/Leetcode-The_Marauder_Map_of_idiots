@@ -1,0 +1,43 @@
+# 743. Network Delay Time 及其衍生变体全景图
+
+**743. Network Delay Time** 并不是孤立的，它是“带权图 / 延迟传播 / 贪心松弛”这一整族最短路与变体题的**基础骨架**。一旦把“单源最短路径 + 小根堆/分层松弛”的内核拆开，几乎所有变体都是在改**目标函数（求和/取最大/乘积）**、**状态维度（步数/时间/门槛/网格）**或**松弛规则（是否需要前置条件/是否允许串联）**。
+
+---
+
+## 一、 目标函数与路径代价变体（改变“累加耗时最小”）
+
+| 题号 & 题目名称 | 难度 | 变体改造点 | 核心解题思路 | LeetCode 链接 |
+| :--- | :---: | :--- | :--- | :--- |
+| **743. Network Delay Time**（网络延迟时间） | 🟡 Medium | 标准骨架：非负权图累加耗时最小 | 小根堆 Dijkstra 求单源最短路，取所有节点最短到达时间的最大值 | [LeetCode 743](https://leetcode.com/problems/network-delay-time/) |
+| **1514. Path with Maximum Probability**（概率最大的路径） | 🟡 Medium | 累加最小 $\rightarrow$ 连乘最大 | 优先队列按当前最大概率贪心扩展（大根堆或负对数转换） | [LeetCode 1514](https://leetcode.com/problems/path-with-maximum-probability/) |
+| **1631. Path With Minimum Effort**（最小体力消耗路径） | 🟡 Medium | 路径求和 $\rightarrow$ 沿途最大单步差（Minimax） | 二维网格 $(r, c)$ 上的瓶颈最短路，小根堆按当前路径最大落差松弛 | [LeetCode 1631](https://leetcode.com/problems/path-with-minimum-effort/) |
+| **778. Swim in Rising Water**（水位上升的泳池中游泳） | 🔴 Hard | 格子高度作为通行时间门槛 | 网格 Minimax 瓶颈路，小根堆每次挑当前边界里最低水位格子向外扩展 | [LeetCode 778](https://leetcode.com/problems/swim-in-rising-water/) |
+
+---
+
+## 二、 带额外约束 / 多维状态变体（不能只按单一 `dist` 贪心）
+
+| 题号 & 题目名称 | 难度 | 变体改造点 | 核心解题思路 | LeetCode 链接 |
+| :--- | :---: | :--- | :--- | :--- |
+| **787. Cheapest Flights Within K Stops**（K 站中转内最便宜的航班） | 🟡 Medium | 增加“最多中转 $K$ 次”步数上限 | 普通 Dijkstra 易被步数限制截断，常用 Bellman-Ford 分轮松弛（配合 `temp` 副本防单轮串联）或带步数维度的状态剪枝 | [LeetCode 787](https://leetcode.com/problems/cheapest-flights-within-k-stops/) |
+| **1928. Minimum Cost to Reach Destination in Time**（规定时间内到达终点的最小花费） | 🔴 Hard | 增加“总耗时不超过 `maxTime`”与过路费 | 按时间/预算维度分阶段松弛的约束最短路（DP 或带时间状态的小根堆） | [LeetCode 1928](https://leetcode.com/problems/minimum-cost-to-reach-destination-in-time/) |
+| **4122. Earliest Signal Activation Times**（最早信号激活时间） | 🟡 Medium | 增加“凑够 `requiredSignals[v]` 个不同入邻居才激活”门槛 | 小根堆按时间推进，统计到达节点的不同发送源数量，达标瞬间才解锁并沿出边扩散 | [LeetCode 4122](https://leetcode.com/problems/earliest-signal-activation-times/) |
+
+---
+
+## 三、 网格最短路与边权特化变体
+
+| 题号 & 题目名称 | 难度 | 变体改造点 | 核心解题思路 | LeetCode 链接 |
+| :--- | :---: | :--- | :--- | :--- |
+| **1368. Minimum Cost to Make at Least One Valid Path in a Grid**（使网格中至少有一条有效路径的最小代价） | 🔴 Hard | 边权只有 `0`（顺箭头）和 `1`（改箭头） | 可用标准小根堆 Dijkstra，也可用更快的 **0-1 BFS**（双端队列 `deque`：0 代价队首入队，1 代价队尾入队） | [LeetCode 1368](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) |
+| **407. Trapping Rain Water II**（接雨水 II） | 🔴 Hard | 一维接雨水升维到二维围墙灌水 | 小根堆存外圈边界墙高，每次弹出最低围墙向内陆灌水并更新内圈水位瓶颈 | [LeetCode 407](https://leetcode.com/problems/trapping-rain-water-ii/) |
+| **2812. Find the Safest Path in a Grid**（找出网格图中最安全路径） | 🟡 Medium | 多危险源安全距离 + 路径最大安全瓶颈 | 先多源 BFS 算出各格到危险源最近距离，再用大根堆（或二分 + BFS）求起点到终点的最大安全瓶颈 | [LeetCode 2812](https://leetcode.com/problems/find-the-safest-path-in-a-grid/) |
+
+---
+
+## 四、 一句话识别套路
+
+碰到类似最短路 / 扩散题时，先问自己两句话：
+
+1. **“我算的是累加和、连乘积，还是沿途最大值/最小值？”** —— 决定堆里存什么指标、以及松弛时怎么更新。
+2. **“除了到达节点，还有没有步数、时间、次数或激活门槛限制？”** —— 有硬性步数/时间限制优先考虑 Bellman-Ford 或带约束维度的分层状态；有激活门槛就在到达/弹出时加计数条件。
